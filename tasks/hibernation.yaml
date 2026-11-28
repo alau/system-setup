@@ -9,7 +9,7 @@
 
     - name: Create swapfile via btrfs mkswapfile
       become: true
-      command: "btrfs filesystem mkswapfile --size {{ (ansible_memtotal_mb // 1024) + 8 }}G --uuid clear /var/swap/swapfile"
+      command: "btrfs filesystem mkswapfile --size {{ (ansible_facts['memtotal_mb'] // 1024) + 8 }}G --uuid clear /var/swap/swapfile"
       args:
         creates: /var/swap/swapfile
 
