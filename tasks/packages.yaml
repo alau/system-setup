@@ -111,3 +111,12 @@
       - pyperclip
       - pillow
     state: latest
+
+- name: Install uv tools
+  ansible.builtin.command:
+    cmd: uv tool install --upgrade {{ item }}
+  loop:
+    # Provides pyright-langserver for the Claude Code pyright-lsp plugin
+    - pyright
+  register: uv_tool_install
+  changed_when: uv_tool_install.stderr is search('Installed \d+ packages? in')
