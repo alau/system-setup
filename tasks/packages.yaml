@@ -61,6 +61,7 @@
       - golang
       - luarocks
       - nodejs
+      - pnpm
       - python3-gpg
       - python3-ipython
       - virtualenv
