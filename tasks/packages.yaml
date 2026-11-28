@@ -59,6 +59,7 @@
       - zlib-devel
       # Languages
       - golang
+      - gopls
       - luarocks
       - nodejs
       - pnpm
