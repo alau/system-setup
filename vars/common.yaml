@@ -2,6 +2,9 @@
 chezmoi:
   version: 2.56.0
 
+claude_powerline:
+  version: 1.33.0
+
 fedora_default_dirs:
   - Desktop
   - Documents

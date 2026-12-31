@@ -122,3 +122,34 @@
     - pyright
   register: uv_tool_install
   changed_when: uv_tool_install.stderr is search('Installed \d+ packages? in')
+
+# Provides the Claude Code status line, see ~/.claude/statusline-command.sh.
+# Pinned in vars/common.yaml rather than tracking latest. Installed with pnpm
+# into ~/.local/bin (already on PATH) so no PNPM_HOME setup is needed.
+- name: Install claude-powerline
+  vars:
+    pnpm_global_dir: "{{ ansible_facts['user_dir'] }}/.local/share/pnpm"
+    pnpm_global_bin_dir: "{{ ansible_facts['user_dir'] }}/.local/bin"
+    claude_powerline_package: "@owloops/claude-powerline"
+  environment:
+    # pnpm refuses global installs when the bin dir isn't on PATH.
+    PATH: "{{ pnpm_global_bin_dir }}:{{ ansible_facts['env']['PATH'] }}"
+  block:
+    - name: Check installed claude-powerline version
+      ansible.builtin.command:
+        cmd: >-
+          pnpm list --global --global-dir {{ pnpm_global_dir }} --json
+          {{ claude_powerline_package }}
+      register: claude_powerline_list
+      changed_when: false
+
+    - name: Install pinned claude-powerline version
+      ansible.builtin.command:
+        cmd: >-
+          pnpm add --global --global-dir {{ pnpm_global_dir }}
+          --global-bin-dir {{ pnpm_global_bin_dir }}
+          {{ claude_powerline_package }}@{{ claude_powerline.version }}
+      when: >-
+        ((claude_powerline_list.stdout | from_json)[0].dependencies | default({}))
+        .get(claude_powerline_package, {}).get('version')
+        != claude_powerline.version
