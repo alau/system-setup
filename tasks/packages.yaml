@@ -219,3 +219,45 @@
             path: "{{ worktrunk_tmp.path }}"
             state: absent
           when: worktrunk_tmp.path is defined
+
+# Keeps floating windows on every niri workspace, see ~/.config/niri. Pinned
+# with its Go module hash in vars/common.yaml rather than tracking latest.
+- name: Install niri-float-sticky
+  vars:
+    niri_float_sticky_module: github.com/probeldev/niri-float-sticky
+    niri_float_sticky_bin: "{{ ansible_facts['user_dir'] }}/go/bin/niri-float-sticky"
+    niri_float_sticky_ref: "{{ niri_float_sticky_module }}@{{ niri_float_sticky.version }}"
+  block:
+    - name: Check installed niri-float-sticky version
+      ansible.builtin.command:
+        cmd: go version -m {{ niri_float_sticky_bin }}
+      register: niri_float_sticky_installed
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: Install pinned niri-float-sticky version
+      # go version -m prints the module line as tab-separated fields.
+      when: >-
+        ['mod', niri_float_sticky_module, niri_float_sticky.version, niri_float_sticky.sum]
+        | join('\t') not in niri_float_sticky_installed.stdout
+      block:
+        - name: Download niri-float-sticky module
+          ansible.builtin.command:
+            cmd: go mod download -json {{ niri_float_sticky_ref }}
+          register: niri_float_sticky_download
+          changed_when: false
+          check_mode: false
+
+        - name: Verify niri-float-sticky module hash
+          vars:
+            niri_float_sticky_downloaded_sum: "{{ (niri_float_sticky_download.stdout | from_json).Sum }}"
+          ansible.builtin.assert:
+            that: niri_float_sticky_downloaded_sum == niri_float_sticky.sum
+            fail_msg: >-
+              {{ niri_float_sticky_ref }} has hash {{ niri_float_sticky_downloaded_sum }},
+              not the pinned {{ niri_float_sticky.sum }}
+
+        - name: Build niri-float-sticky
+          ansible.builtin.command:
+            cmd: go install {{ niri_float_sticky_ref }}
