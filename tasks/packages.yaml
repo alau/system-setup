@@ -9,6 +9,18 @@
       - lightdm
       - xrandr
       - xscreensaver
+      # Wayland
+      - brightnessctl
+      - fuzzel
+      - gnome-keyring
+      - inotify-tools
+      - niri
+      - swayidle
+      - swaylock
+      - waybar
+      - wl-clipboard
+      - xdg-desktop-portal-gnome
+      - xwayland-satellite
       # Terminal
       - kitty
       - numlockx
