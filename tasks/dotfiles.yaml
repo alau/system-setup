@@ -5,3 +5,49 @@
     state: present
     disable_gpg_check: yes
   become: true
+
+# The dotfiles live in the same layout as `wtclone` makes: a bare repo at
+# ~/repos/dotfiles/.git with one worktree per branch next to it. chezmoi
+# applies the main worktree; its sourceDir is set by the dotfiles'
+# .chezmoi.toml.tmpl. `chezmoi init` prompts, so it is left to the README.
+- name: Clone the dotfiles as a bare repo
+  ansible.builtin.command:
+    cmd: git clone --bare --single-branch --branch main {{ dotfiles.repo }} {{ dotfiles.dir }}/.git
+    creates: "{{ dotfiles.dir }}/.git"
+
+- name: Fetch every dotfiles branch, not only main
+  community.general.git_config:
+    scope: file
+    file: "{{ dotfiles.dir }}/.git/config"
+    name: remote.origin.fetch
+    value: "+refs/heads/*:refs/remotes/origin/*"
+
+- name: Prune deleted dotfiles branches on fetch
+  community.general.git_config:
+    scope: file
+    file: "{{ dotfiles.dir }}/.git/config"
+    name: remote.origin.prune
+    value: "true"
+
+- name: Fetch the dotfiles branches
+  ansible.builtin.command:
+    cmd: git -C {{ dotfiles.dir }}/.git fetch origin
+    creates: "{{ dotfiles.dir }}/main"
+
+- name: Track origin/main from the dotfiles main branch
+  ansible.builtin.command:
+    cmd: git -C {{ dotfiles.dir }}/.git branch main --set-upstream-to=origin/main
+    creates: "{{ dotfiles.dir }}/main"
+
+- name: Add the dotfiles main worktree
+  ansible.builtin.command:
+    cmd: git -C {{ dotfiles.dir }}/.git worktree add {{ dotfiles.dir }}/main main
+    creates: "{{ dotfiles.dir }}/main"
+  register: dotfiles_main_worktree
+
+# Only for a new worktree: on later runs this would reset a submodule bump
+# that has not been committed yet.
+- name: Check out the dotfiles submodules
+  ansible.builtin.command:
+    cmd: git -C {{ dotfiles.dir }}/main submodule update --init --recursive
+  when: dotfiles_main_worktree is changed

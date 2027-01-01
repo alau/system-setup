@@ -2,6 +2,10 @@
 chezmoi:
   version: 2.56.0
 
+dotfiles:
+  repo: git@github.com:alau/dotfiles.git
+  dir: "{{ ansible_facts['user_dir'] }}/repos/dotfiles"
+
 claude_powerline:
   version: 1.33.0
 
