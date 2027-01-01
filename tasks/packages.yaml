@@ -185,6 +185,12 @@
             checksum: "sha256:{{ worktrunk.sha256 }}"
             mode: "0644"
 
+        - name: Ensure ~/.local/bin exists
+          ansible.builtin.file:
+            path: "{{ worktrunk_bin_dir }}"
+            state: directory
+            mode: "0755"
+
         - name: Extract wt and git-wt into ~/.local/bin
           ansible.builtin.unarchive:
             src: "{{ worktrunk_tmp.path }}/{{ worktrunk_archive }}"
